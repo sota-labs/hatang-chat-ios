@@ -17,9 +17,10 @@ public struct HatangChatStrings: Sendable, Hashable {
     public var send: String
     /// Header subtitle while online.
     public var online: String
-    /// Header subtitle while offline.
+    /// "We're away" text. Kept for API compatibility; the header no longer shows it (away shows `backAt` with the
+    /// next opening time, or nothing).
     public var offline: String
-    /// Prefix before the next opening time.
+    /// Prefix before the next opening time ("Replies from").
     public var backAt: String
     /// Typing indicator label.
     public var typing: String
@@ -556,7 +557,7 @@ public struct HatangChatStrings: Sendable, Hashable {
         send: "Gửi",
         online: "Chúng tôi đang trực tuyến",
         offline: "Hiện chúng tôi vắng mặt",
-        backAt: "Quay lại lúc",
+        backAt: "Trả lời từ",
         typing: "đang nhập…",
         yourName: "Tên của bạn",
         yourEmail: "Email của bạn",
@@ -645,7 +646,7 @@ public struct HatangChatStrings: Sendable, Hashable {
         send: "Send",
         online: "We're online",
         offline: "We're away right now",
-        backAt: "Back at",
+        backAt: "Replies from",
         typing: "typing…",
         yourName: "Your name",
         yourEmail: "Your email",

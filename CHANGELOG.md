@@ -4,6 +4,17 @@ All notable changes to the `HatangChat` Swift package are documented here. The f
 
 ## [Unreleased]
 
+### Added
+
+- `HatangChatCore`: `HeaderStyle` (`brand`, `neutral`; unknown values read as `brand`) and `HeaderConfig.style`, from the site's "Header colour" setting.
+- `HatangChatTheme.onBrand` and `HatangContrast.onBrand(for:)`: text and icons on brand-filled chrome are white while white keeps 3:1 against the brand colour, otherwise `#111827` (the web widget's rule). The header, launcher, send button and primary buttons use it; your own message bubbles keep `onAccent` (the more readable of near-black and white).
+
+### Changed
+
+- The chat header follows the site's header colour like the web widget. **Brand** (the default) fills the navigation bar with the brand colour, with the title, subtitle, status and close/back buttons in `onBrand` — a visible change from the previous plain bar. **Neutral** keeps the surface-coloured bar and adds a hairline under it.
+- With the business profile, the logo sits on a white rounded tile with a hairline and fills it edge to edge; without a logo the tile shows the site's initial in the brand colour. Agent faces are white circles with the initial in the brand colour, ringed in the header colour.
+- Status line: "We're online" with a green dot while online (ringed on a brand header); while away it says when replies resume — "Replies from Mon 09:00" / "Trả lời từ T2 09:00", with no "We're away" prefix and no dot — and shows nothing when the site has no office hours. `availabilityLabel` now returns `String?` (nil in that last case), and the `backAt` strings are "Replies from" / "Trả lời từ". `HatangChatStrings.offline` stays for compatibility but the header no longer shows it.
+
 ## [0.5.2] - 2026-11-13
 
 ### Changed

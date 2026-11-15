@@ -252,6 +252,7 @@ final class CodecTests: XCTestCase {
         let c = try JSONDecoder().decode(SiteConfig.self, from: Data(text.utf8))
         let h = try XCTUnwrap(c.header)
         XCTAssertEqual(h.profile, .business)
+        XCTAssertEqual(h.style, .brand) // absent: the web default
         XCTAssertEqual(h.logoUrl, "https://x/logo.png")
         XCTAssertEqual(h.subtitleFor(.vi), "Trả lời trong vài phút")
         XCTAssertNil(h.subtitleFor(.en))
@@ -275,6 +276,22 @@ final class CodecTests: XCTestCase {
         XCTAssertEqual(odd.greetingOptions, GreetingOptions())
         XCTAssertTrue(odd.showsGreetingInApp)
         XCTAssertEqual(odd.contactButtons, [])
+    }
+
+    func testHeaderStyle() throws {
+        func header(_ raw: String) throws -> HeaderConfig {
+            try XCTUnwrap(SiteConfig(json: try XCTUnwrap(JSONValue.parse(raw)?.objectValue)).header)
+        }
+        XCTAssertEqual(try header(#"{"header":{"style":"neutral"}}"#).style, .neutral)
+        XCTAssertEqual(try header(#"{"header":{"style":"brand"}}"#).style, .brand)
+        XCTAssertEqual(try header(#"{"header":{"style":"glass"}}"#).style, .brand)
+        XCTAssertEqual(try header(#"{"header":{"style":7}}"#).style, .brand)
+        XCTAssertEqual(HeaderConfig().style, .brand)
+        // Round trip, JSON and Codable.
+        let h = HeaderConfig(subtitle: ["en": "Hi"], logoUrl: "https://x/l.png", profile: .business, style: .neutral)
+        XCTAssertEqual(h.toJSON().str("style"), "neutral")
+        XCTAssertEqual(HeaderConfig(json: h.toJSON()), h)
+        XCTAssertEqual(try JSONDecoder().decode(HeaderConfig.self, from: try JSONEncoder().encode(h)), h)
     }
 
     func testEncodeAddsVAndId() {

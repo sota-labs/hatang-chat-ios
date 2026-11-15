@@ -2,8 +2,9 @@
 import HatangChatCore
 import SwiftUI
 
-/// Title of the chat: the business logo or the online agents' faces, site name, the site's subtitle,
-/// availability dot and line.
+/// Title of the chat: the business logo or the online agents' faces, site name, the site's subtitle and the
+/// status line. On a brand header (`header.style` brand, the default) text is `onBrand` on the accent; on a
+/// neutral one it is the normal text on the surface. Mirrors the web widget's header.
 struct ChatTitle: View {
     let title: String
     let availability: Availability?
@@ -13,52 +14,69 @@ struct ChatTitle: View {
     var siteName = ""
     @Environment(\.chat) private var chat
     @ScaledMetric(relativeTo: .caption) private var avatarSize: CGFloat = 26
+    @ScaledMetric(relativeTo: .caption) private var logoSize: CGFloat = 36
 
     var body: some View {
         let t = chat.theme
+        let brand = (header?.style ?? .brand) == .brand
+        let headerBg = brand ? t.accent : t.palette.surface
+        let fg = brand ? t.onBrand : t.palette.fg
+        let secondary = brand ? t.onBrand.opacity(0.85) : t.palette.muted
         let subtitle = header?.subtitleFor(chat.locale)
+        let status = availability.flatMap { availabilityLabel($0, locale: chat.locale, strings: chat.strings) }
+        let lines = 1 + (subtitle == nil ? 0 : 1) + (status == nil ? 0 : 1)
         HStack(spacing: Spacing.sm) {
             if header?.profile == .business {
-                HeaderCircle(
+                LogoTile(
                     initial: initial(siteName.isEmpty ? title : siteName),
                     imageUrl: header?.logoUrl,
-                    size: avatarSize * 1.2
+                    size: min(logoSize, 44),
+                    hairline: brand ? Color.black.opacity(0.08) : t.palette.border
                 )
                 .accessibilityHidden(true)
             } else if !avatars.isEmpty {
                 HStack(spacing: -avatarSize * 0.4) {
                     ForEach(Array(avatars.prefix(3).enumerated()), id: \.offset) { _, a in
-                        HeaderCircle(initial: initial(a.name), imageUrl: a.avatarUrl, size: avatarSize)
+                        AvatarCircle(initial: initial(a.name), imageUrl: a.avatarUrl, size: avatarSize, ring: headerBg)
                     }
                 }
                 .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: subtitle == nil ? 1 : -1) {
+            VStack(alignment: .leading, spacing: lines > 2 ? -1 : 1) {
                 Text(title)
-                    .font(subtitle == nil ? .headline : .footnote.weight(.semibold))
-                    .foregroundStyle(t.palette.fg)
+                    .font(lines > 2 ? .footnote.weight(.semibold) : .headline)
+                    .foregroundStyle(fg)
                     .lineLimit(1)
                 if let subtitle {
                     Text(subtitle)
                         .font(.caption2)
-                        .foregroundStyle(t.palette.muted)
+                        .foregroundStyle(secondary)
                         .lineLimit(1)
                 }
-                if let availability {
+                if let status, let availability {
                     HStack(spacing: 6) {
-                        Circle()
-                            .fill(availability.online ? t.palette.success : t.palette.dim)
-                            .frame(width: 8, height: 8)
-                        Text(availabilityLabel(availability, locale: chat.locale, strings: chat.strings))
+                        if availability.online {
+                            Circle()
+                                .fill(t.palette.success)
+                                .frame(width: 7, height: 7)
+                                .background {
+                                    if brand {
+                                        // 2pt ring in the header colour, then a 1pt white edge (web `.status i.on`).
+                                        Circle().fill(Color.white.opacity(0.85)).padding(-3)
+                                        Circle().fill(headerBg).padding(-2)
+                                    }
+                                }
+                        }
+                        Text(status)
                             .font(subtitle == nil ? .caption : .caption2)
-                            .foregroundStyle(t.palette.muted)
+                            .foregroundStyle(secondary)
                             .lineLimit(1)
                     }
                 }
             }
         }
         // Three lines only just fit the bar, so they stop growing past xLarge.
-        .dynamicTypeSize(subtitle == nil ? DynamicTypeSize.xSmall ... .accessibility5 : DynamicTypeSize.xSmall ... .xLarge)
+        .dynamicTypeSize(lines > 2 ? DynamicTypeSize.xSmall ... .xLarge : DynamicTypeSize.xSmall ... .accessibility5)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -68,21 +86,60 @@ struct ChatTitle: View {
     }
 }
 
-/// One circle in the title: an https image over the accent-coloured initial (shown while loading or when
-/// the image fails).
-private struct HeaderCircle: View {
+/// The business logo filling a white rounded tile edge to edge (the white shows only behind transparent logos),
+/// with a hairline; or the site's initial in the accent colour while loading or when there is no logo.
+private struct LogoTile: View {
     let initial: String
     let imageUrl: String?
     let size: CGFloat
+    let hairline: Color
     @Environment(\.chat) private var chat
 
     var body: some View {
-        let t = chat.theme
+        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
         ZStack {
-            Circle().fill(t.accent)
+            shape.fill(Color.white)
+            if let url = imageUrl.flatMap(URL.init(string:)) {
+                AsyncImage(url: url) { phase in
+                    if let img = phase.image {
+                        img.resizable().scaledToFill().frame(width: size, height: size)
+                    } else {
+                        letter
+                    }
+                }
+            } else {
+                letter
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(hairline, lineWidth: 1))
+        // The tile is white in dark mode too, like the web widget's.
+        .environment(\.colorScheme, .light)
+    }
+
+    private var letter: some View {
+        Text(initial)
+            .font(.system(size: size * 0.42, weight: .bold))
+            .foregroundStyle(chat.theme.accent)
+    }
+}
+
+/// One agent in the title: a white circle with the initial in the accent colour (an https image fills it),
+/// ringed in the header colour so overlapping faces separate.
+private struct AvatarCircle: View {
+    let initial: String
+    let imageUrl: String?
+    let size: CGFloat
+    let ring: Color
+    @Environment(\.chat) private var chat
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color.white)
             Text(initial)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(t.onAccent)
+                .foregroundStyle(chat.theme.accent)
             if let url = imageUrl.flatMap(URL.init(string:)) {
                 AsyncImage(url: url) { phase in
                     if let img = phase.image { img.resizable().scaledToFill() } else { Color.clear }
@@ -91,7 +148,7 @@ private struct HeaderCircle: View {
             }
         }
         .frame(width: size, height: size)
-        .overlay(Circle().strokeBorder(t.palette.surface, lineWidth: 2))
+        .overlay(Circle().strokeBorder(ring, lineWidth: 2))
     }
 }
 
@@ -183,7 +240,14 @@ struct ConversationScreen: View {
     var body: some View {
         ChatThemed(state: model.state, overrides: model.appearance) { scope in
             let state = model.state
+            let t = scope.theme
+            let brand = (state.config?.header?.style ?? .brand) == .brand
             ConversationBody(model: model)
+                // The body keeps the accent tint; the bar's own items (back, close) take `onBrand` below.
+                .tint(t.accentText)
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    if !brand { Rectangle().fill(t.palette.border).frame(height: 1).accessibilityHidden(true) }
+                }
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .principal) {
@@ -200,14 +264,15 @@ struct ConversationScreen: View {
                             Button(action: onClose) {
                                 Image(systemName: "xmark").font(.body.weight(.semibold))
                             }
-                            .foregroundStyle(scope.theme.palette.fg)
+                            .foregroundStyle(brand ? t.onBrand : t.palette.fg)
                             .accessibilityLabel(scope.strings.close)
                         }
                     }
                 }
-                .toolbarBackground(scope.theme.palette.surface, for: .navigationBar)
+                .toolbarBackground(brand ? t.accent : t.palette.surface, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
-                .toolbarColorScheme(scope.theme.isDark ? .dark : .light, for: .navigationBar)
+                .toolbarColorScheme(brand ? (t.onBrandIsLight ? .dark : .light) : (t.isDark ? .dark : .light), for: .navigationBar)
+                .tint(brand ? t.onBrand : t.accentText)
         }
         .task(id: OpenKey(id: conversationId, serial: openSerial)) {
             guard let id = conversationId, let engine = model.engine else { return }

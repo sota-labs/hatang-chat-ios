@@ -23,8 +23,11 @@ public struct HatangChatTheme: Sendable, Hashable {
     public var palette: HatangPalette
     /// Accent (site colour): send button, own bubbles, launcher.
     public var accent: Color
-    /// Text on `accent`, chosen by contrast.
+    /// Text on `accent`, chosen by contrast (max contrast; own message bubbles).
     public var onAccent: Color
+    /// Text and icons on brand-filled chrome (brand header, launcher, send and primary buttons): white while it
+    /// keeps 3:1 on `accent`, else near-black (`HatangContrast.onBrand`).
+    public var onBrand: Color
     /// Bubble corner radius.
     public var bubbleRadius: CGFloat
     /// Own bubble background (default: `accent`).
@@ -45,6 +48,7 @@ public struct HatangChatTheme: Sendable, Hashable {
         palette: HatangPalette,
         accent: Color,
         onAccent: Color? = nil,
+        onBrand: Color? = nil,
         bubbleRadius: CGFloat = 20,
         mineBubble: Color? = nil,
         onMineBubble: Color? = nil,
@@ -55,6 +59,7 @@ public struct HatangChatTheme: Sendable, Hashable {
         self.palette = palette
         self.accent = accent
         self.onAccent = onAccent ?? Color(argb: HatangContrast.onAccent(for: accent.argb))
+        self.onBrand = onBrand ?? Color(argb: HatangContrast.onBrand(for: accent.argb))
         self.bubbleRadius = bubbleRadius
         self.mineBubble = mineBubble
         self.onMineBubble = onMineBubble
@@ -72,6 +77,8 @@ public struct HatangChatTheme: Sendable, Hashable {
     public var theirs: Color { theirBubble ?? palette.raised }
     /// Resolved their bubble text.
     public var onTheirs: Color { onTheirBubble ?? palette.fg }
+    /// `onBrand` is (near) white, so chrome on the brand colour wants light-content system bars.
+    public var onBrandIsLight: Bool { HatangContrast.luminance(onBrand.argb) > 0.5 }
 
     /// `fg` adjusted to read at 4.5:1 on `background` (translucent backgrounds are blended over bg first).
     func readable(_ fg: Color, on background: Color) -> Color {

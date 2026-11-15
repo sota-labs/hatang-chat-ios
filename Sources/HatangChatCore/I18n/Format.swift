@@ -59,7 +59,7 @@ public func weekdayShort(_ weekday: Int, locale: HatangLocale) -> String {
     (locale == .vi ? weekdaysVi : weekdaysEn)[min(max(weekday - 1, 0), 6)]
 }
 
-/// "Back at Mon 09:00" / "Quay lại lúc T2 09:00".
+/// "Replies from Mon 09:00" / "Trả lời từ T2 09:00".
 public func backAtLabel(_ nextOpenAt: Date, locale: HatangLocale, strings: HatangChatStrings, timeZone: TimeZone = .current) -> String {
     // Calendar weekdays are 1 = Sunday … 7 = Saturday; convert to ISO.
     let w = calendar(timeZone).component(.weekday, from: nextOpenAt)
@@ -67,11 +67,12 @@ public func backAtLabel(_ nextOpenAt: Date, locale: HatangLocale, strings: Hatan
     return "\(strings.backAt) \(weekdayShort(iso, locale: locale)) \(timeOf(nextOpenAt, timeZone: timeZone))"
 }
 
-/// Header subtitle: online, or offline with the next opening time.
-public func availabilityLabel(_ av: Availability, locale: HatangLocale, strings: HatangChatStrings, timeZone: TimeZone = .current) -> String {
+/// Header status line: "We're online"; away, when replies resume ("Replies from Mon 09:00"); away without office
+/// hours, nil (no status line — the away notice under the header already says what to do).
+public func availabilityLabel(_ av: Availability, locale: HatangLocale, strings: HatangChatStrings, timeZone: TimeZone = .current) -> String? {
     if av.online { return strings.online }
-    guard let next = av.nextOpenAt else { return strings.offline }
-    return "\(strings.offline) · \(backAtLabel(next, locale: locale, strings: strings, timeZone: timeZone))"
+    guard let next = av.nextOpenAt else { return nil }
+    return backAtLabel(next, locale: locale, strings: strings, timeZone: timeZone)
 }
 
 /// Groups digits with fixed-locale formatters: `1.234.567` (vi_VN) or `1,234,567` (en_US); exactly

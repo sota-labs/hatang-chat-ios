@@ -33,6 +33,16 @@ public enum HatangContrast {
         contrastRatio(darkText, c) >= contrastRatio(white, c) ? darkText : white
     }
 
+    /// Near-black used on light brand colours (`#111827`, the web widget's value).
+    static let onBrandDark: UInt32 = 0xFF11_1827
+
+    /// Text and icons on brand-filled chrome (header, launcher, send and primary buttons): white while it keeps
+    /// 3:1 against the brand (WCAG for bold and large text), else `#111827` for light brands such as yellow or
+    /// mint. Mirrors the web widget's `onBrand`. Message-bubble text keeps `onAccent` (max contrast).
+    public static func onBrand(for c: UInt32) -> UInt32 {
+        contrastRatio(white, c | 0xFF00_0000) >= 3 ? white : onBrandDark
+    }
+
     /// Linear interpolation between two colours (alpha included).
     public static func lerp(_ a: UInt32, _ b: UInt32, _ t: Double) -> UInt32 {
         func ch(_ shift: UInt32) -> UInt32 {

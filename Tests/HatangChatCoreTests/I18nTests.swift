@@ -97,11 +97,16 @@ final class I18nTests: XCTestCase {
     }
 
     func testAvailabilityLabel() {
+        // Online.
         XCTAssertEqual(availabilityLabel(Availability(online: true), locale: .en, strings: .en, timeZone: zone), "We're online")
-        XCTAssertEqual(availabilityLabel(.offline, locale: .en, strings: .en, timeZone: zone), "We're away right now")
+        XCTAssertEqual(availabilityLabel(Availability(online: true), locale: .vi, strings: .vi, timeZone: zone), "Chúng tôi đang trực tuyến")
+        // Away without office hours: no status line.
+        XCTAssertNil(availabilityLabel(.offline, locale: .en, strings: .en, timeZone: zone))
+        XCTAssertNil(availabilityLabel(.offline, locale: .vi, strings: .vi, timeZone: zone))
+        // Away with the next opening time.
         let monday = at(2026, 9, 28, 9)
-        XCTAssertEqual(availabilityLabel(Availability(online: false, nextOpenAt: monday), locale: .en, strings: .en, timeZone: zone), "We're away right now · Back at Mon 09:00")
-        XCTAssertEqual(availabilityLabel(Availability(online: false, nextOpenAt: monday), locale: .vi, strings: .vi, timeZone: zone), "Hiện chúng tôi vắng mặt · Quay lại lúc T2 09:00")
+        XCTAssertEqual(availabilityLabel(Availability(online: false, nextOpenAt: monday), locale: .en, strings: .en, timeZone: zone), "Replies from Mon 09:00")
+        XCTAssertEqual(availabilityLabel(Availability(online: false, nextOpenAt: monday), locale: .vi, strings: .vi, timeZone: zone), "Trả lời từ T2 09:00")
         XCTAssertEqual(weekdayShort(7, locale: .vi), "CN")
     }
 }

@@ -293,7 +293,7 @@ struct ChatButtonStyle: ButtonStyle {
             .lineLimit(1)
             .padding(.horizontal, Spacing.md)
             .frame(maxWidth: fullWidth ? .infinity : nil, minHeight: minTouch)
-            .foregroundStyle(primary ? t.onAccent : t.accentText)
+            .foregroundStyle(primary ? t.onBrand : t.accentText)
             .background {
                 let shape = RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
                 if primary {

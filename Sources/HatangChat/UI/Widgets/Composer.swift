@@ -82,7 +82,7 @@ struct Composer: View {
                 } label: {
                     Image(systemName: "paperplane.fill")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(sendOn ? t.onAccent : t.palette.dim)
+                        .foregroundStyle(sendOn ? t.onBrand : t.palette.dim)
                         .frame(width: sendSize, height: sendSize)
                         .background(sendOn ? t.accent : .clear, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .frame(width: minTouch, height: minTouch)

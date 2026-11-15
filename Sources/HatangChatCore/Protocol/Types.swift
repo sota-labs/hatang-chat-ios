@@ -123,6 +123,13 @@ public enum HeaderProfile: String, WireEnum {
     public static var fallback: HeaderProfile { .agents }
 }
 
+/// The chat header's colour: filled with the brand colour (the default) or the plain surface with a hairline.
+public enum HeaderStyle: String, WireEnum {
+    case brand, neutral
+
+    public static var fallback: HeaderStyle { .brand }
+}
+
 /// Who signs the greeting.
 public enum GreetingSender: String, WireEnum {
     /// Nobody (a plain team greeting).
@@ -996,16 +1003,19 @@ public struct HeaderConfig: Codable, Sendable, Hashable {
     public var logoUrl: String?
     /// Business logo or agent faces.
     public var profile: HeaderProfile
+    /// Brand-coloured or neutral header.
+    public var style: HeaderStyle
 
     enum CodingKeys: String, CodingKey {
-        case subtitle, profile
+        case subtitle, profile, style
         case logoUrl = "logo_url"
     }
 
-    public init(subtitle: [String: String] = [:], logoUrl: String? = nil, profile: HeaderProfile = .agents) {
+    public init(subtitle: [String: String] = [:], logoUrl: String? = nil, profile: HeaderProfile = .agents, style: HeaderStyle = .brand) {
         self.subtitle = subtitle
         self.logoUrl = logoUrl
         self.profile = profile
+        self.style = style
     }
 
     /// The subtitle for `locale`, or nil when empty (no fallback to the other language).
@@ -1018,7 +1028,8 @@ public struct HeaderConfig: Codable, Sendable, Hashable {
         self.init(
             subtitle: j.stringMap(CodingKeys.subtitle.rawValue),
             logoUrl: j.str(CodingKeys.logoUrl.rawValue),
-            profile: HeaderProfile.parse(j.str(CodingKeys.profile.rawValue))
+            profile: HeaderProfile.parse(j.str(CodingKeys.profile.rawValue)),
+            style: HeaderStyle.parse(j.str(CodingKeys.style.rawValue))
         )
     }
 
@@ -1026,7 +1037,8 @@ public struct HeaderConfig: Codable, Sendable, Hashable {
         compact(
             (CodingKeys.subtitle.rawValue, .object(subtitle.mapValues(JSONValue.string))),
             (CodingKeys.logoUrl.rawValue, logoUrl.json),
-            (CodingKeys.profile.rawValue, profile.code.json)
+            (CodingKeys.profile.rawValue, profile.code.json),
+            (CodingKeys.style.rawValue, style.code.json)
         )
     }
 

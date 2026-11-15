@@ -48,7 +48,7 @@ public struct HatangChatLauncher: View {
                         Text(label).font(.headline).lineLimit(1)
                     }
                 }
-                .foregroundStyle(theme.onAccent)
+                .foregroundStyle(theme.onBrand)
                 .padding(.horizontal, label == nil ? 0 : Spacing.lg)
                 .frame(minWidth: size, minHeight: size)
                 .background(theme.accent, in: Capsule())

@@ -20,6 +20,17 @@ final class ContrastTests: XCTestCase {
         XCTAssertEqual(HatangContrast.onAccent(for: 0xFFFA_CC15), ink) // yellow
     }
 
+    func testOnBrandIsWhiteUntilItDropsBelow3To1() {
+        let dark: UInt32 = 0xFF11_1827
+        XCTAssertEqual(HatangContrast.onBrand(for: 0xFF0D_9488), white) // teal 600: 3.7:1
+        XCTAssertEqual(HatangContrast.onBrand(for: 0xFF34_7B74), white) // muted teal
+        XCTAssertEqual(HatangContrast.onBrand(for: 0xFF11_1111), white) // near-black
+        XCTAssertEqual(HatangContrast.onBrand(for: 0xFFFA_CC15), dark) // yellow
+        XCTAssertEqual(HatangContrast.onBrand(for: 0xFFA7_F3D0), dark) // mint
+        // Bubble text keeps the max-contrast rule: teal gets ink there, white on chrome.
+        XCTAssertEqual(HatangContrast.onAccent(for: 0xFF0D_9488), ink)
+    }
+
     func testReadableDarkensALightAccentOnPaper() {
         let yellow: UInt32 = 0xFFFA_CC15
         let out = HatangContrast.readable(yellow, on: [paper, white])
