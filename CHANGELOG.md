@@ -4,6 +4,8 @@ All notable changes to the `HatangChat` Swift package are documented here. The f
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-15
+
 ### Added
 
 - `HatangChatCore`: `HeaderStyle` (`brand`, `neutral`; unknown values read as `brand`) and `HeaderConfig.style`, from the site's "Header colour" setting.
