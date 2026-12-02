@@ -27,7 +27,7 @@ public func interpolate(_ template: String, _ params: [String: any Sendable]? = 
     return out
 }
 
-/// CLDR cardinal category for the two locales; Vietnamese has no plural forms.
+/// CLDR cardinal category: English has `one`; Vietnamese, Korean, Japanese and Chinese have no plural forms.
 public func pluralCategory(_ locale: HatangLocale, _ n: Double) -> String {
     locale == .en && n == 1 ? "one" : "other"
 }
@@ -61,9 +61,26 @@ public func translate(
 }
 
 /// Locale resolution (same rule as the web widget and the agent app): explicit `preferred` → site default
-/// unless `auto` → a device language starting with `en` → English, everything else Vietnamese.
+/// unless `auto` → the device language (see `localeForDeviceLanguage`) → Vietnamese.
 public func pickLocale(preferred: String? = nil, siteDefault: String = "auto", deviceLanguage: String? = nil) -> HatangLocale {
     if let l = HatangLocale.tryParse(preferred) { return l }
     if let l = HatangLocale.tryParse(siteDefault) { return l }
-    return (deviceLanguage ?? "").lowercased().hasPrefix("en") ? .en : .vi
+    return localeForDeviceLanguage(deviceLanguage) ?? .vi
+}
+
+/// Maps a BCP 47 device language (`Locale.preferredLanguages.first`) to a supported locale, or nil when
+/// unsupported: `en*` → `en`; `vi*` → `vi`; `ko*` → `ko`; `ja*` → `ja`; Chinese with a Hant / TW / HK / MO
+/// subtag → `zh-TW`; any other Chinese (`zh`, `zh-Hans`, `zh-CN`, `zh-SG`) → `zh-CN` (the web widget's rule).
+public func localeForDeviceLanguage(_ language: String?) -> HatangLocale? {
+    let tag = (language ?? "").lowercased().replacingOccurrences(of: "_", with: "-")
+    if tag.hasPrefix("en") { return .en }
+    let parts = tag.split(separator: "-").map(String.init)
+    switch parts.first {
+    case "vi": return .vi
+    case "ko": return .ko
+    case "ja": return .ja
+    case "zh":
+        return parts.dropFirst().contains(where: { ["hant", "tw", "hk", "mo"].contains($0) }) ? .zhTW : .zhCN
+    default: return nil
+    }
 }

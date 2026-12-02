@@ -42,19 +42,51 @@ extension WireEnum {
     }
 }
 
-/// Languages the Hatang widget and SDK speak.
+/// Languages the Hatang widget and SDK speak: Vietnamese, English, Korean, Japanese, Traditional and Simplified
+/// Chinese.
 public enum HatangLocale: String, WireEnum {
     /// Vietnamese (the product default).
     case vi
     /// English.
     case en
+    /// Korean.
+    case ko
+    /// Japanese.
+    case ja
+    /// Traditional Chinese (wire code `zh-TW`).
+    case zhTW = "zh-TW"
+    /// Simplified Chinese (wire code `zh-CN`).
+    case zhCN = "zh-CN"
 
     public static var fallback: HatangLocale { .vi }
 
-    /// Parses `vi` / `en`, returning nil for anything else.
+    /// The Foundation locale used for number and date formatting (`vi-VN`, `en-US`, `ko-KR`, `ja-JP`,
+    /// `zh-Hant-TW`, `zh-Hans-CN`).
+    public var foundationLocale: Locale {
+        switch self {
+        case .vi: Locale(identifier: "vi_VN")
+        case .en: Locale(identifier: "en_US")
+        case .ko: Locale(identifier: "ko_KR")
+        case .ja: Locale(identifier: "ja_JP")
+        case .zhTW: Locale(identifier: "zh_Hant_TW")
+        case .zhCN: Locale(identifier: "zh_Hans_CN")
+        }
+    }
+
+    /// Parses the exact wire codes `vi` / `en` / `ko` / `ja` / `zh-TW` / `zh-CN`, returning nil for anything else.
     public static func tryParse(_ code: String?) -> HatangLocale? {
         code.flatMap { HatangLocale(rawValue: $0) }
     }
+}
+
+/// A trimmed per-language text: the locale's own; for Korean, Japanese and Chinese then English, then Vietnamese.
+/// Nil when none is set.
+func localizedText(_ m: [String: String], _ locale: HatangLocale) -> String? {
+    let codes = locale == .vi || locale == .en ? [locale.code] : [locale.code, "en", "vi"]
+    for code in codes {
+        if let t = m[code]?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty { return t }
+    }
+    return nil
 }
 
 /// Conversation lifecycle status.
@@ -978,11 +1010,9 @@ public struct LauncherConfig: Codable, Sendable, Hashable {
         self.label = label
     }
 
-    /// The label for `locale`, or nil for an icon-only button (no fallback to the other language).
-    public func labelFor(_ locale: HatangLocale) -> String? {
-        guard let l = label[locale.code]?.trimmingCharacters(in: .whitespacesAndNewlines), !l.isEmpty else { return nil }
-        return l
-    }
+    /// The label for `locale`, or nil for an icon-only button. Vietnamese and English read only their own text;
+    /// the other languages fall back to English, then Vietnamese.
+    public func labelFor(_ locale: HatangLocale) -> String? { localizedText(label, locale) }
 
     public init(json j: JSONObject) {
         self.init(
@@ -1028,11 +1058,9 @@ public struct HeaderConfig: Codable, Sendable, Hashable {
         self.style = style
     }
 
-    /// The subtitle for `locale`, or nil when empty (no fallback to the other language).
-    public func subtitleFor(_ locale: HatangLocale) -> String? {
-        guard let s = subtitle[locale.code]?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return nil }
-        return s
-    }
+    /// The subtitle for `locale`, or nil when empty. Vietnamese and English read only their own text; the other
+    /// languages fall back to English, then Vietnamese.
+    public func subtitleFor(_ locale: HatangLocale) -> String? { localizedText(subtitle, locale) }
 
     public init(json j: JSONObject) {
         self.init(
@@ -1254,7 +1282,7 @@ public struct SiteConfig: Codable, Sendable, Hashable {
     /// Support Premium business that turned it off). Older gateways send nothing, so it shows.
     public var showsBranding: Bool { raw["branding"]?.boolValue != false }
 
-    /// Greeting for `locale`, falling back to the other language.
+    /// Greeting for `locale`, falling back to English, then Vietnamese, then any other language.
     public func greetingFor(_ locale: HatangLocale) -> String? { SiteConfig.pick(greeting, locale) }
 
     /// Whether the greeting shows in an app (apps count as phones): always when the gateway sends no
@@ -1286,12 +1314,11 @@ public struct SiteConfig: Codable, Sendable, Hashable {
         return out
     }
 
-    /// Away message for `locale`, falling back to the other language.
+    /// Away message for `locale`, falling back to English, then Vietnamese, then any other language.
     public func awayMessageFor(_ locale: HatangLocale) -> String? { SiteConfig.pick(awayMessage, locale) }
 
     private static func pick(_ m: [String: String], _ l: HatangLocale) -> String? {
-        if let v = m[l.code], !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return v }
-        for k in m.keys.sorted() {
+        for k in [l.code, "en", "vi"] + m.keys.sorted() {
             if let v = m[k], !v.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return v }
         }
         return nil

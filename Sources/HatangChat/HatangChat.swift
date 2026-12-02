@@ -71,7 +71,8 @@ public enum HatangChat {
     ///   - siteId: the site (`site_…`).
     ///   - appKey: the site app key (`hak_…`, from the website's Mobile apps tab in the dashboard).
     ///   - baseURL: gateway URL.
-    ///   - locale: force a language (otherwise: the stored choice, the site default, then the device).
+    ///   - locale: force a language — `.vi`, `.en`, `.ko`, `.ja`, `.zhTW` or `.zhCN` (otherwise: the stored
+    ///     choice, the site default, then the device language, else Vietnamese).
     ///   - themeMode: how light or dark is chosen.
     ///   - theme: light theme override (default: from the site's brand colour).
     ///   - darkTheme: dark theme override.
@@ -197,7 +198,7 @@ public enum HatangChat {
         Task { await e.pushEvent(name, data: data) }
     }
 
-    /// Switches the language.
+    /// Switches the language (Vietnamese, English, Korean, Japanese, Traditional or Simplified Chinese).
     public static func setLocale(_ locale: HatangLocale) async {
         await current?.engine.setLocale(locale)
     }

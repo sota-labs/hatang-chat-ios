@@ -35,10 +35,16 @@ public func dayOf(_ at: Date, timeZone: TimeZone = .current) -> CalendarDay {
     return CalendarDay(year: c.year ?? 1970, month: c.month ?? 1, day: c.day ?? 1)
 }
 
-/// `d/M/yyyy` for Vietnamese, `M/d/yyyy` for English.
+/// `d/M/yyyy` for Vietnamese, `M/d/yyyy` for English, `yyyy. M. d.` for Korean, `yyyy/M/d` for Japanese and
+/// Chinese.
 public func dateOf(_ at: Date, locale: HatangLocale, timeZone: TimeZone = .current) -> String {
     let d = dayOf(at, timeZone: timeZone)
-    return locale == .vi ? "\(d.day)/\(d.month)/\(d.year)" : "\(d.month)/\(d.day)/\(d.year)"
+    switch locale {
+    case .vi: return "\(d.day)/\(d.month)/\(d.year)"
+    case .en: return "\(d.month)/\(d.day)/\(d.year)"
+    case .ko: return "\(d.year). \(d.month). \(d.day)."
+    case .ja, .zhTW, .zhCN: return "\(d.year)/\(d.month)/\(d.day)"
+    }
 }
 
 /// "Today", "Yesterday" or the date, for a day separator.
@@ -53,10 +59,23 @@ public func dayLabel(_ at: Date, locale: HatangLocale, strings: HatangChatString
 
 private let weekdaysVi = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
 private let weekdaysEn = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+private let weekdaysKo = ["월", "화", "수", "목", "금", "토", "일"]
+private let weekdaysJa = ["月", "火", "水", "木", "金", "土", "日"]
+private let weekdaysZh = ["週一", "週二", "週三", "週四", "週五", "週六", "週日"]
+private let weekdaysZhCN = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
 
 /// Short weekday name (`weekday` 1 = Monday … 7 = Sunday, ISO order).
 public func weekdayShort(_ weekday: Int, locale: HatangLocale) -> String {
-    (locale == .vi ? weekdaysVi : weekdaysEn)[min(max(weekday - 1, 0), 6)]
+    let names: [String]
+    switch locale {
+    case .vi: names = weekdaysVi
+    case .en: names = weekdaysEn
+    case .ko: names = weekdaysKo
+    case .ja: names = weekdaysJa
+    case .zhTW: names = weekdaysZh
+    case .zhCN: names = weekdaysZhCN
+    }
+    return names[min(max(weekday - 1, 0), 6)]
 }
 
 /// "Replies from Mon 09:00" / "Trả lời từ T2 09:00".
@@ -75,11 +94,11 @@ public func availabilityLabel(_ av: Availability, locale: HatangLocale, strings:
     return backAtLabel(next, locale: locale, strings: strings, timeZone: timeZone)
 }
 
-/// Groups digits with fixed-locale formatters: `1.234.567` (vi_VN) or `1,234,567` (en_US); exactly
-/// `decimals` fraction digits, rounded half up.
+/// Groups digits with fixed-locale formatters: `1.234.567` (vi_VN) or `1,234,567` (en_US, ko_KR, ja_JP,
+/// zh_Hant_TW, zh_Hans_CN); exactly `decimals` fraction digits, rounded half up.
 public func formatNumber(_ value: Double, locale: HatangLocale, decimals: Int = 0) -> String {
     let f = NumberFormatter()
-    f.locale = Locale(identifier: locale == .vi ? "vi_VN" : "en_US")
+    f.locale = locale.foundationLocale
     f.numberStyle = .decimal
     f.usesGroupingSeparator = true
     f.groupingSize = 3

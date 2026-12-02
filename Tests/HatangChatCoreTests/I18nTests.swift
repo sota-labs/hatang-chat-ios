@@ -109,4 +109,102 @@ final class I18nTests: XCTestCase {
         XCTAssertEqual(availabilityLabel(Availability(online: false, nextOpenAt: monday), locale: .vi, strings: .vi, timeZone: zone), "Trả lời từ T2 09:00")
         XCTAssertEqual(weekdayShort(7, locale: .vi), "CN")
     }
+
+    func testNewLocalesHaveEveryKeyNonEmpty() {
+        let all: [(HatangLocale, HatangChatStrings)] = [(.ko, .ko), (.ja, .ja), (.zhTW, .zhTW), (.zhCN, .zhCN)]
+        for (locale, strings) in all {
+            let m = strings.map
+            XCTAssertEqual(Set(m.keys), Set(HatangChatStrings.keys), "\(locale.code) keys")
+            for (k, v) in m { XCTAssertFalse(v.trimmingCharacters(in: .whitespaces).isEmpty, "\(locale.code).\(k) is empty") }
+            XCTAssertEqual(HatangChatStrings.forLocale(locale), strings)
+            XCTAssertNotEqual(strings, .en, "\(locale.code) is not English")
+            // Placeholders survive translation.
+            XCTAssertTrue(strings.unreadOther.contains("{count}"))
+            XCTAssertTrue(strings.messageFrom.contains("{name}"))
+        }
+        XCTAssertEqual(HatangChatStrings.ko.send, "보내기")
+        XCTAssertEqual(HatangChatStrings.ja.send, "送信")
+        XCTAssertEqual(HatangChatStrings.zhTW.send, "傳送")
+        XCTAssertEqual(HatangChatStrings.zhCN.send, "发送")
+        XCTAssertEqual(HatangChatStrings.zhCN.unread(3, locale: .zhCN), "3 条新消息")
+        XCTAssertEqual(HatangChatStrings.ko.unread(1, locale: .ko), "새 메시지 1개")
+        XCTAssertEqual(pluralCategory(.ja, 1), "other")
+    }
+
+    func testParsesNewLocaleCodes() {
+        XCTAssertEqual(HatangLocale.tryParse("ko"), .ko)
+        XCTAssertEqual(HatangLocale.tryParse("ja"), .ja)
+        XCTAssertEqual(HatangLocale.tryParse("zh-TW"), .zhTW)
+        XCTAssertEqual(HatangLocale.tryParse("zh-CN"), .zhCN)
+        XCTAssertEqual(HatangLocale.zhTW.code, "zh-TW")
+        XCTAssertEqual(HatangLocale.zhCN.code, "zh-CN")
+        // Exact codes only.
+        XCTAssertNil(HatangLocale.tryParse("zh"))
+        XCTAssertNil(HatangLocale.tryParse("zh-tw"))
+        XCTAssertNil(HatangLocale.tryParse("ko-KR"))
+        XCTAssertNil(HatangLocale.tryParse("zh_TW"))
+        XCTAssertEqual(HatangLocale.parse("zh-CN"), .zhCN)
+        XCTAssertEqual(HatangLocale.parse("fr"), .vi)
+        XCTAssertEqual(pickLocale(preferred: "zh-TW", siteDefault: "en", deviceLanguage: "ko"), .zhTW)
+        XCTAssertEqual(pickLocale(siteDefault: "ja", deviceLanguage: "en"), .ja)
+    }
+
+    func testDeviceLanguageMapping() {
+        let cases: [(String, HatangLocale)] = [
+            ("ko", .ko), ("ko-KR", .ko), ("ja", .ja), ("ja-JP", .ja), ("JA_jp", .ja),
+            ("zh-Hant", .zhTW), ("zh-Hant-TW", .zhTW), ("zh-Hant-HK", .zhTW), ("zh-TW", .zhTW), ("zh-HK", .zhTW),
+            ("zh-MO", .zhTW), ("zh_TW", .zhTW),
+            ("zh-Hans", .zhCN), ("zh-Hans-CN", .zhCN), ("zh", .zhCN), ("zh-CN", .zhCN), ("zh-SG", .zhCN),
+            ("zh-Hans-SG", .zhCN),
+            ("en-GB", .en), ("vi-VN", .vi), ("fr-FR", .vi), ("", .vi),
+        ]
+        for (tag, want) in cases {
+            XCTAssertEqual(pickLocale(deviceLanguage: tag), want, tag)
+        }
+        XCTAssertNil(localeForDeviceLanguage("fr"))
+        XCTAssertNil(localeForDeviceLanguage(nil))
+        XCTAssertNil(localeForDeviceLanguage("kok"))
+        // The site default still beats the device.
+        XCTAssertEqual(pickLocale(siteDefault: "vi", deviceLanguage: "ja-JP"), .vi)
+        XCTAssertEqual(pickLocale(siteDefault: "auto", deviceLanguage: "ja-JP"), .ja)
+    }
+
+    func testNewLocaleFormatting() {
+        let now = at(2026, 9, 27, 15)
+        XCTAssertEqual(dayLabel(at(2026, 9, 27, 8), locale: .ja, strings: .ja, now: now, timeZone: zone), "今日")
+        XCTAssertEqual(dayLabel(at(2026, 9, 26, 23), locale: .ko, strings: .ko, now: now, timeZone: zone), "어제")
+        XCTAssertEqual(dayLabel(at(2026, 9, 1), locale: .ja, strings: .ja, now: now, timeZone: zone), "2026/9/1")
+        XCTAssertEqual(dayLabel(at(2026, 9, 1), locale: .zhTW, strings: .zhTW, now: now, timeZone: zone), "2026/9/1")
+        XCTAssertEqual(dayLabel(at(2026, 9, 1), locale: .ko, strings: .ko, now: now, timeZone: zone), "2026. 9. 1.")
+        let monday = at(2026, 9, 28, 9)
+        XCTAssertEqual(availabilityLabel(Availability(online: false, nextOpenAt: monday), locale: .ja, strings: .ja, timeZone: zone), "対応開始 月 09:00")
+        XCTAssertEqual(weekdayShort(1, locale: .zhCN), "周一")
+        XCTAssertEqual(weekdayShort(7, locale: .zhTW), "週日")
+        XCTAssertEqual(weekdayShort(3, locale: .ko), "수")
+        XCTAssertEqual(formatNumber(1234567, locale: .ja), "1,234,567")
+        XCTAssertEqual(formatNumber(1234.5, locale: .zhCN, decimals: 2), "1,234.50")
+        XCTAssertEqual(money(12.5, currency: "usd", locale: .ko), "12.50 USD")
+        XCTAssertEqual(vnd(150000, locale: .zhTW), "150,000 ₫")
+        XCTAssertEqual(HatangLocale.ko.foundationLocale.identifier, "ko_KR")
+    }
+
+    func testSiteTextFallbackForNewLocales() {
+        var c = SiteConfig()
+        c.greeting = ["vi": "Xin chào", "en": "Hi", "ja": "こんにちは"]
+        XCTAssertEqual(c.greetingFor(.ja), "こんにちは")
+        XCTAssertEqual(c.greetingFor(.ko), "Hi")
+        c.greeting = ["vi": "Xin chào", "ja": "  "]
+        XCTAssertEqual(c.greetingFor(.ja), "Xin chào")
+        c.awayMessage = ["vi": "Vắng", "en": "Away"]
+        XCTAssertEqual(c.awayMessageFor(.zhCN), "Away")
+        XCTAssertEqual(c.awayMessageFor(.vi), "Vắng")
+        let h = HeaderConfig(subtitle: ["vi": "Trả lời nhanh", "en": "Quick replies"])
+        XCTAssertEqual(h.subtitleFor(.zhTW), "Quick replies")
+        XCTAssertEqual(HeaderConfig(subtitle: ["vi": "Trả lời nhanh"]).subtitleFor(.ko), "Trả lời nhanh")
+        XCTAssertNil(HeaderConfig(subtitle: ["vi": "Trả lời nhanh"]).subtitleFor(.en))
+        let l = LauncherConfig(label: ["en": "Chat", "ko": "채팅"])
+        XCTAssertEqual(l.labelFor(.ko), "채팅")
+        XCTAssertEqual(l.labelFor(.ja), "Chat")
+        XCTAssertNil(l.labelFor(.vi))
+    }
 }
