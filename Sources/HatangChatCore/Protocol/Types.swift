@@ -380,6 +380,16 @@ public struct MessageDto: Codable, Sendable, Hashable {
     /// When it was last edited (`metadata.edited_at`), if the gateway said.
     public var editedAt: Date? { metadata?.date("edited_at") }
 
+    /// AI-suggested next questions (`metadata.suggestions`): the non-empty trimmed strings, at most 3.
+    public var suggestions: [String] {
+        let list = metadata?["suggestions"]?.arrayValue ?? []
+        return Array(list.compactMap { v -> String? in
+            guard case .string(let raw) = v else { return nil }
+            let t = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return t.isEmpty ? nil : t
+        }.prefix(3))
+    }
+
     /// Parses the wire shape.
     public init(json j: JSONObject) {
         typealias K = CodingKeys
@@ -1177,6 +1187,9 @@ public struct SiteConfig: Codable, Sendable, Hashable {
     /// Customers may record voice notes (the mic replaces Send while the field is empty); false when the
     /// gateway does not send `voice_messages` (older gateways).
     public var voiceMessages: Bool
+    /// Starter questions (`starter_questions`, at most 4), each keyed by language code (`vi`, `en`, `ko`, ...);
+    /// shown as tappable buttons while the conversation is empty. Use `starterQuestionsFor(_:)` to render.
+    public var starterQuestions: [[String: String]]
     /// The full wire payload (campaigns, social proof, ...).
     public var raw: JSONObject
 
@@ -1192,6 +1205,7 @@ public struct SiteConfig: Codable, Sendable, Hashable {
         case greetingOptions = "greeting_options"
         case contactButtons = "contact_buttons"
         case voiceMessages = "voice_messages"
+        case starterQuestions = "starter_questions"
     }
 
     public init(
@@ -1212,6 +1226,7 @@ public struct SiteConfig: Codable, Sendable, Hashable {
         greetingOptions: GreetingOptions? = nil,
         contactButtons: [ContactButton] = [],
         voiceMessages: Bool = false,
+        starterQuestions: [[String: String]] = [],
         raw: JSONObject = [:]
     ) {
         self.siteId = siteId
@@ -1231,6 +1246,7 @@ public struct SiteConfig: Codable, Sendable, Hashable {
         self.greetingOptions = greetingOptions
         self.contactButtons = contactButtons
         self.voiceMessages = voiceMessages
+        self.starterQuestions = starterQuestions
         self.raw = raw
     }
 
@@ -1254,6 +1270,20 @@ public struct SiteConfig: Codable, Sendable, Hashable {
         guard greetingOptions?.sender == .onlineAgent, online,
               let name = agentAvatars.first?.name, !name.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
         return name
+    }
+
+    /// The starter questions for `locale`: per entry the text in that locale, else `en`, else `vi`; trimmed,
+    /// empty ones dropped, at most 4.
+    public func starterQuestionsFor(_ locale: HatangLocale) -> [String] {
+        var out: [String] = []
+        for q in starterQuestions {
+            for code in [locale.code, "en", "vi"] {
+                let t = (q[code] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                if !t.isEmpty { out.append(t); break }
+            }
+            if out.count == 4 { break }
+        }
+        return out
     }
 
     /// Away message for `locale`, falling back to the other language.
@@ -1287,6 +1317,8 @@ public struct SiteConfig: Codable, Sendable, Hashable {
             greetingOptions: j.obj(K.greetingOptions.rawValue).map(GreetingOptions.init(json:)),
             contactButtons: j.objList(K.contactButtons.rawValue).map(ContactButton.init(json:)),
             voiceMessages: j.boolOr(K.voiceMessages.rawValue),
+            starterQuestions: (j[K.starterQuestions.rawValue]?.arrayValue ?? [])
+                .compactMap { $0.objectValue?.compactMapValues { v in if case .string(let t) = v { t } else { nil } } },
             raw: j
         )
     }
@@ -1311,7 +1343,9 @@ public struct SiteConfig: Codable, Sendable, Hashable {
             (K.header.rawValue, header.map { .object($0.toJSON()) }),
             (K.greetingOptions.rawValue, greetingOptions.map { .object($0.toJSON()) }),
             (K.contactButtons.rawValue, contactButtons.isEmpty ? nil : .array(contactButtons.map { .object($0.toJSON()) })),
-            (K.voiceMessages.rawValue, voiceMessages || raw[K.voiceMessages.rawValue] != nil ? voiceMessages.json : nil)
+            (K.voiceMessages.rawValue, voiceMessages || raw[K.voiceMessages.rawValue] != nil ? voiceMessages.json : nil),
+            (K.starterQuestions.rawValue, starterQuestions.isEmpty && raw[K.starterQuestions.rawValue] == nil
+                ? nil : .array(starterQuestions.map { .object($0.mapValues(JSONValue.string)) }))
         )
         return raw.merging(fields) { _, new in new }
     }

@@ -4,6 +4,11 @@ All notable changes to the `HatangChat` Swift package are documented here. The f
 
 ## [Unreleased]
 
+### Added
+
+- Starter questions: `SiteConfig.starterQuestions` (the gateway's `starter_questions`, kept on round trip) and `starterQuestionsFor(_:)` (the locale's text, else English, else Vietnamese; trimmed, empty dropped, at most 4). While the conversation is empty they show as buttons under the greeting, and a tap sends the question like typing it. Hidden once anything is written, on a closed conversation and under the pre-chat form.
+- AI-suggested next questions: `MessageDto.suggestions` reads `metadata.suggestions` (trimmed, empty dropped, at most 3). They show as buttons under the newest message when it is from the team, send on tap, and go away once a newer message arrives or the conversation is closed.
+
 ### Changed
 
 - The line under the composer reads "Free chat by hatang.dev" (both languages) with the hatang.dev mark, like the web widget.

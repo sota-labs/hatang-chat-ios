@@ -33,6 +33,9 @@ enum ChatRow: Hashable, Sendable, Identifiable {
     case pending(PendingMessage)
     /// The agent is typing (empty name when unnamed).
     case typing(String)
+    /// Tappable questions that send their text: the site's starter questions under the greeting (`starters`)
+    /// or the AI's suggested next questions under the newest team message (`s-<message id>`).
+    case questions(id: String, [String])
 
     /// Stable key for the list.
     var id: String {
@@ -43,11 +46,13 @@ enum ChatRow: Hashable, Sendable, Identifiable {
         case .system(let id, _): return "s-\(id)"
         case .pending(let p): return "p-\(p.clientId)"
         case .typing: return "typing"
+        case .questions(let id, _): return "q-\(id)"
         }
     }
 }
 
-/// Rows for `state`: day separators, the greeting when empty, notice / handoff / rated events only, "Seen"
+/// Rows for `state`: day separators, the greeting (and starter questions) when empty, the AI's suggested
+/// questions under the newest team message, notice / handoff / rated events only, "Seen"
 /// under the last read own message, sender names for the team, cards (quick replies only on the newest
 /// item), pending bubbles and the typing indicator. Port of the Android and Flutter `buildRows`.
 func buildRows(_ state: ChatState, strings: HatangChatStrings, now: Date = Date(), timeZone: TimeZone = .current) -> [ChatRow] {
@@ -55,6 +60,12 @@ func buildRows(_ state: ChatState, strings: HatangChatStrings, now: Date = Date(
     let locale = state.locale
     let items = state.timeline.items
     if items.isEmpty, let row = greetingRow(state.config, online: state.online, locale: locale) { rows.append(row) }
+    // Starter questions until anything is written; not on a closed conversation or under the pre-chat form.
+    let closed = state.conversation?.status == .closed
+    if items.isEmpty, state.pending.isEmpty, !closed, !state.needsEmail,
+       let starters = state.config?.starterQuestionsFor(locale), !starters.isEmpty {
+        rows.append(.questions(id: "starters", starters))
+    }
     var lastVisitorRead = 0
     for case .message(let m) in items where m.isMine && m.readAt != nil && m.seq > lastVisitorRead {
         lastVisitorRead = m.seq
@@ -114,6 +125,10 @@ func buildRows(_ state: ChatState, strings: HatangChatStrings, now: Date = Date(
                 card: card,
                 edited: m.isEdited
             )))
+            // The AI's suggested next questions: under the newest item only, gone once anything newer arrives.
+            if !mine, !closed, m.id == newestId, state.pending.isEmpty, !m.suggestions.isEmpty {
+                rows.append(.questions(id: "s-\(m.id)", m.suggestions))
+            }
         }
     }
     for p in state.pending { rows.append(.pending(p)) }

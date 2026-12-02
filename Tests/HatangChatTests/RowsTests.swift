@@ -50,6 +50,29 @@ final class RowsTests: XCTestCase {
         XCTAssertFalse(buildRows(s, strings: strings, now: now, timeZone: utc).contains { $0.id == "greeting" })
     }
 
+    func testStarterQuestionsOnlyWhileEmptyAndOpen() {
+        var s = state([])
+        s.config = SiteConfig(greeting: ["en": "Hi there"], starterQuestions: [["vi": "Giá?", "en": "Price?"]])
+        XCTAssertEqual(buildRows(s, strings: strings, now: now, timeZone: utc),
+                       [.greeting("Hi there", sender: nil), .questions(id: "starters", ["Price?"])])
+        var form = s
+        form.needsEmail = true
+        XCTAssertFalse(buildRows(form, strings: strings, now: now, timeZone: utc).contains { $0.id == "q-starters" })
+        var written = s
+        written.timeline = Timeline(items: [msg("a", 1, .visitor, at: now)])
+        XCTAssertFalse(buildRows(written, strings: strings, now: now, timeZone: utc).contains { $0.id == "q-starters" })
+    }
+
+    func testSuggestionsOnlyUnderTheNewestTeamMessage() {
+        let sugg: JSONObject = ["suggestions": .array([.string("Sizes?"), .string("Colours?")])]
+        let s = state([msg("a", 1, .visitor, at: now), msg("b", 2, .bot, at: now, metadata: sugg)])
+        XCTAssertEqual(buildRows(s, strings: strings, now: now, timeZone: utc).last, .questions(id: "s-b", ["Sizes?", "Colours?"]))
+        let older = state([msg("b", 1, .bot, at: now, metadata: sugg), msg("c", 2, .visitor, at: now)])
+        XCTAssertFalse(buildRows(older, strings: strings, now: now, timeZone: utc).contains { $0.id == "q-s-b" })
+        let mine = state([msg("a", 1, .visitor, at: now, metadata: sugg)])
+        XCTAssertFalse(buildRows(mine, strings: strings, now: now, timeZone: utc).contains { $0.id == "q-s-a" })
+    }
+
     func testDaySeparatorsSeenAndLabels() {
         let y = now.addingTimeInterval(-86_400)
         var s = state([

@@ -146,6 +146,11 @@ struct MessageList: View {
             }
         case .typing(let name):
             TypingIndicator(name: name)
+        case .questions(_, let questions):
+            QuickRepliesView(options: questions, onReply: actions.onReply)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, Spacing.xs)
+                .padding(.bottom, Spacing.sm)
         }
     }
 }
