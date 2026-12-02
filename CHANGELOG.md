@@ -4,6 +4,11 @@ All notable changes to the `HatangChat` Swift package are documented here. The f
 
 ## [Unreleased]
 
+### Changed
+
+- The line under the composer reads "Free chat by hatang.dev" (both languages) with the hatang.dev mark, like the web widget.
+- The line is hidden when the site turns it off (Support Premium); `SiteConfig.showsBranding` reads the gateway's `branding` flag (absent: shown).
+
 ## [0.6.0] - 2026-11-15
 
 ### Added

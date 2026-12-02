@@ -1234,6 +1234,10 @@ public struct SiteConfig: Codable, Sendable, Hashable {
         self.raw = raw
     }
 
+    /// Show "Free chat by hatang.dev" under the composer: yes unless the gateway sends `branding: false` (a
+    /// Support Premium business that turned it off). Older gateways send nothing, so it shows.
+    public var showsBranding: Bool { raw["branding"]?.boolValue != false }
+
     /// Greeting for `locale`, falling back to the other language.
     public func greetingFor(_ locale: HatangLocale) -> String? { SiteConfig.pick(greeting, locale) }
 

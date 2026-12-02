@@ -46,18 +46,91 @@ struct SystemLine: View {
     }
 }
 
-/// "Chat by hatang.dev" under the composer, as the web widget shows it. Plain text on purpose: a link
-/// would send the customer to a browser in the middle of a support conversation. Relabel it with the
-/// `poweredBy` string override.
+/// "Free chat by hatang.dev" under the composer, with the hatang.dev mark, as the web widget shows it. Plain
+/// text on purpose: a link would send the customer to a browser in the middle of a support conversation.
+/// Relabel it with the `poweredBy` string override. Hidden when the site turns it off (`SiteConfig.showsBranding`).
 struct BrandingLine: View {
     @Environment(\.chat) private var chat
 
     var body: some View {
-        Text(chat.strings.poweredBy)
-            .font(.caption2)
-            .foregroundStyle(chat.theme.palette.muted)
-            .frame(maxWidth: .infinity)
-            .padding(.bottom, Spacing.xs)
+        HStack(spacing: 4) {
+            HatangMark()
+                .fill(LinearGradient(colors: [Color(red: 0.22, green: 0.74, blue: 0.97), Color(red: 0.29, green: 0.87, blue: 0.5)], startPoint: .top, endPoint: .bottom))
+                .frame(width: 11, height: 11)
+                .accessibilityHidden(true)
+            Text(chat.strings.poweredBy)
+                .font(.caption2)
+                .foregroundStyle(chat.theme.palette.muted)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, Spacing.xs)
+    }
+}
+
+/// The hatang.dev mark (apps/www/public/logo-mark.svg, drawn on 860x860 and scaled to the frame).
+struct HatangMark: Shape {
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: 556.86, y: 155.86))
+        p.addLine(to: CGPoint(x: 488.14, y: 87.14))
+        p.addCurve(to: CGPoint(x: 454.0, y: 101.28), control1: CGPoint(x: 475.54, y: 74.54), control2: CGPoint(x: 454.0, y: 83.46))
+        p.addLine(to: CGPoint(x: 454.0, y: 413.0))
+        p.addLine(to: CGPoint(x: 524.0, y: 413.0))
+        p.addLine(to: CGPoint(x: 454.0, y: 483.0))
+        p.addLine(to: CGPoint(x: 454.0, y: 756.72))
+        p.addCurve(to: CGPoint(x: 488.14, y: 770.86), control1: CGPoint(x: 454.0, y: 774.54), control2: CGPoint(x: 475.54, y: 783.46))
+        p.addLine(to: CGPoint(x: 556.86, y: 702.14))
+        p.addCurve(to: CGPoint(x: 562.72, y: 688.0), control1: CGPoint(x: 560.61, y: 698.39), control2: CGPoint(x: 562.72, y: 693.3))
+        p.addLine(to: CGPoint(x: 562.72, y: 170.0))
+        p.addCurve(to: CGPoint(x: 556.86, y: 155.86), control1: CGPoint(x: 562.72, y: 164.7), control2: CGPoint(x: 560.61, y: 159.61))
+        p.closeSubpath()
+        p.move(to: CGPoint(x: 406.0, y: 101.3))
+        p.addCurve(to: CGPoint(x: 371.85, y: 87.15), control1: CGPoint(x: 406.0, y: 83.48), control2: CGPoint(x: 384.45, y: 74.55))
+        p.addLine(to: CGPoint(x: 303.15, y: 155.85))
+        p.addCurve(to: CGPoint(x: 297.29, y: 170.0), control1: CGPoint(x: 299.4, y: 159.6), control2: CGPoint(x: 297.29, y: 164.69))
+        p.addLine(to: CGPoint(x: 297.29, y: 688.0))
+        p.addCurve(to: CGPoint(x: 303.15, y: 702.15), control1: CGPoint(x: 297.29, y: 693.31), control2: CGPoint(x: 299.4, y: 698.39))
+        p.addLine(to: CGPoint(x: 371.85, y: 770.85))
+        p.addCurve(to: CGPoint(x: 406.0, y: 756.7), control1: CGPoint(x: 384.45, y: 783.45), control2: CGPoint(x: 406.0, y: 774.53))
+        p.addLine(to: CGPoint(x: 406.0, y: 447.0))
+        p.addLine(to: CGPoint(x: 336.0, y: 447.0))
+        p.addLine(to: CGPoint(x: 406.0, y: 377.0))
+        p.addLine(to: CGPoint(x: 406.0, y: 101.3))
+        p.addLine(to: CGPoint(x: 406.0, y: 101.3))
+        p.closeSubpath()
+        p.move(to: CGPoint(x: 609.29, y: 256.57))
+        p.addLine(to: CGPoint(x: 609.29, y: 350.0))
+        p.addCurve(to: CGPoint(x: 615.15, y: 364.14), control1: CGPoint(x: 609.29, y: 355.3), control2: CGPoint(x: 611.4, y: 360.39))
+        p.addLine(to: CGPoint(x: 665.86, y: 414.85))
+        p.addCurve(to: CGPoint(x: 665.86, y: 443.14), control1: CGPoint(x: 673.67, y: 422.66), control2: CGPoint(x: 673.67, y: 435.32))
+        p.addLine(to: CGPoint(x: 615.15, y: 493.85))
+        p.addCurve(to: CGPoint(x: 609.29, y: 507.99), control1: CGPoint(x: 611.4, y: 497.6), control2: CGPoint(x: 609.29, y: 502.69))
+        p.addLine(to: CGPoint(x: 609.29, y: 601.42))
+        p.addCurve(to: CGPoint(x: 643.43, y: 615.56), control1: CGPoint(x: 609.29, y: 619.24), control2: CGPoint(x: 630.83, y: 628.16))
+        p.addLine(to: CGPoint(x: 815.86, y: 443.13))
+        p.addCurve(to: CGPoint(x: 815.86, y: 414.84), control1: CGPoint(x: 823.67, y: 435.32), control2: CGPoint(x: 823.67, y: 422.66))
+        p.addLine(to: CGPoint(x: 643.43, y: 242.41))
+        p.addCurve(to: CGPoint(x: 609.29, y: 256.55), control1: CGPoint(x: 630.83, y: 229.81), control2: CGPoint(x: 609.29, y: 238.73))
+        p.addLine(to: CGPoint(x: 609.29, y: 256.57))
+        p.closeSubpath()
+        p.move(to: CGPoint(x: 244.57, y: 493.57))
+        p.addLine(to: CGPoint(x: 194.14, y: 443.14))
+        p.addCurve(to: CGPoint(x: 194.14, y: 414.85), control1: CGPoint(x: 186.33, y: 435.33), control2: CGPoint(x: 186.33, y: 422.67))
+        p.addLine(to: CGPoint(x: 244.57, y: 364.42))
+        p.addCurve(to: CGPoint(x: 250.43, y: 350.28), control1: CGPoint(x: 248.32, y: 360.67), control2: CGPoint(x: 250.43, y: 355.58))
+        p.addLine(to: CGPoint(x: 250.43, y: 256.85))
+        p.addCurve(to: CGPoint(x: 216.29, y: 242.71), control1: CGPoint(x: 250.43, y: 239.03), control2: CGPoint(x: 228.89, y: 230.11))
+        p.addLine(to: CGPoint(x: 44.14, y: 414.86))
+        p.addCurve(to: CGPoint(x: 44.14, y: 443.15), control1: CGPoint(x: 36.33, y: 422.67), control2: CGPoint(x: 36.33, y: 435.33))
+        p.addLine(to: CGPoint(x: 216.28, y: 615.29))
+        p.addCurve(to: CGPoint(x: 250.42, y: 601.15), control1: CGPoint(x: 228.88, y: 627.89), control2: CGPoint(x: 250.42, y: 618.97))
+        p.addLine(to: CGPoint(x: 250.42, y: 507.72))
+        p.addCurve(to: CGPoint(x: 244.56, y: 493.58), control1: CGPoint(x: 250.42, y: 502.42), control2: CGPoint(x: 248.31, y: 497.33))
+        p.addLine(to: CGPoint(x: 244.57, y: 493.58))
+        p.closeSubpath()
+        let k = min(rect.width, rect.height) / 860
+        return p.applying(CGAffineTransform(translationX: rect.minX, y: rect.minY).scaledBy(x: k, y: k))
     }
 }
 

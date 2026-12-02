@@ -82,7 +82,9 @@ struct ConversationBody: View {
                             onStopRecording: finishRecording
                         )
                     }
-                    BrandingLine()
+                    if state.config?.showsBranding != false {
+                        BrandingLine()
+                    }
                 }
                 .background(state.conversation?.status == .closed ? t.palette.surface : t.palette.bg)
             }
